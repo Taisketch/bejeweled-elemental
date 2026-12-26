@@ -99,7 +99,7 @@ class ElementalRenderer {
 
     ctx.clearRect(-20, -20, size + 40, size + 40);
 
-    // 8x8 ornate dark checkerboard
+    // 8x8 ornate dark checkerboard (+ Desafío ice tiles)
     for (let r = 0; r < this.gridSize; r++) {
       for (let c = 0; c < this.gridSize; c++) {
         const x = c * cs;
@@ -111,14 +111,46 @@ class ElementalRenderer {
         ctx.strokeStyle = 'rgba(130, 170, 255, 0.06)';
         ctx.lineWidth = 1;
         ctx.strokeRect(x + 0.5, y + 0.5, cs - 1, cs - 1);
+
+        // Ice tile background tint for Desafío mode
+        const iceHp = state.iceGrid?.[r]?.[c] || 0;
+        if (iceHp > 0) {
+          this.drawIceTile(ctx, x, y, cs, iceHp, time);
+        }
       }
     }
 
-    // Hover highlight
+    // Hover highlight or Power Targeting Preview
     if (state.hover && state.phase === 'IDLE') {
       const { r, c } = state.hover;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-      ctx.fillRect(c * cs + 2, r * cs + 2, cs - 4, cs - 4);
+      if (state.targetingPower === 0) {
+        // Fuego 3x3 target preview
+        const pulse = 0.25 + 0.12 * Math.sin(time * 0.012);
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr >= 0 && nr < this.gridSize && nc >= 0 && nc < this.gridSize) {
+              ctx.fillStyle = `rgba(255, 90, 30, ${pulse})`;
+              ctx.fillRect(nc * cs + 2, nr * cs + 2, cs - 4, cs - 4);
+              ctx.strokeStyle = 'rgba(255, 190, 90, 0.85)';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(nc * cs + 2, nr * cs + 2, cs - 4, cs - 4);
+            }
+          }
+        }
+      } else if (state.targetingPower === 1) {
+        // Agua full-row wave target preview
+        const pulse = 0.25 + 0.12 * Math.sin(time * 0.012);
+        ctx.fillStyle = `rgba(41, 182, 246, ${pulse})`;
+        ctx.fillRect(2, r * cs + 2, size - 4, cs - 4);
+        ctx.strokeStyle = 'rgba(125, 226, 255, 0.9)';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(2, r * cs + 2, size - 4, cs - 4);
+      } else {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        ctx.fillRect(c * cs + 2, r * cs + 2, cs - 4, cs - 4);
+      }
     }
 
     // Hint glow
@@ -148,9 +180,21 @@ class ElementalRenderer {
         const gem = state.grid[r][c];
         if (!gem) continue;
         const cx = (gem.x + 0.5) * cs;
-        const cy = (gem.y + 0.5) * cs;
+        const cy = (gem.y + 0.5) * cs + (gem.bounceY || 0);
         const isSelected = state.selected && state.selected.r === r && state.selected.c === c;
         this.drawGem(ctx, gem, cx, cy, cs, time, isSelected);
+      }
+    }
+
+    // Ice rim overlay on top of iced cells so frozen cells read unmistakably
+    if (state.iceGrid) {
+      for (let r = 0; r < this.gridSize; r++) {
+        for (let c = 0; c < this.gridSize; c++) {
+          const iceHp = state.iceGrid[r][c];
+          if (iceHp > 0) {
+            this.drawIceOverlay(ctx, c * cs, r * cs, cs, iceHp);
+          }
+        }
       }
     }
 
@@ -199,6 +243,53 @@ class ElementalRenderer {
       ctx.restore();
     }
 
+    ctx.restore();
+  }
+
+  drawIceTile(ctx, x, y, cs, hp, time) {
+    ctx.save();
+    const grad = ctx.createLinearGradient(x, y, x + cs, y + cs);
+    grad.addColorStop(0, hp >= 2 ? 'rgba(130, 232, 255, 0.45)' : 'rgba(120, 215, 255, 0.26)');
+    grad.addColorStop(1, hp >= 2 ? 'rgba(56, 162, 235, 0.40)' : 'rgba(40, 130, 215, 0.22)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2);
+
+    // Subtle crystalline sheen
+    const shimmer = 0.14 + 0.08 * Math.sin(time * 0.004 + x * 0.03 + y * 0.03);
+    ctx.fillStyle = `rgba(230, 252, 255, ${shimmer})`;
+    ctx.beginPath();
+    ctx.moveTo(x + 2, y + 2);
+    ctx.lineTo(x + cs * 0.55, y + 2);
+    ctx.lineTo(x + 2, y + cs * 0.55);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawIceOverlay(ctx, x, y, cs, hp) {
+    ctx.save();
+    ctx.strokeStyle = hp >= 2 ? 'rgba(195, 245, 255, 0.92)' : 'rgba(155, 228, 255, 0.75)';
+    ctx.lineWidth = hp >= 2 ? 2.6 : 1.8;
+    ctx.strokeRect(x + 2, y + 2, cs - 4, cs - 4);
+
+    // Corner frost crystals
+    ctx.fillStyle = 'rgba(225, 252, 255, 0.75)';
+    const k = cs * 0.14;
+    ctx.beginPath();
+    ctx.moveTo(x + 2, y + 2); ctx.lineTo(x + k, y + 2); ctx.lineTo(x + 2, y + k); ctx.closePath();
+    ctx.moveTo(x + cs - 2, y + cs - 2); ctx.lineTo(x + cs - k, y + cs - 2); ctx.lineTo(x + cs - 2, y + cs - k); ctx.closePath();
+    ctx.fill();
+
+    // Crack line when damaged (hp === 1)
+    if (hp === 1) {
+      ctx.strokeStyle = 'rgba(235, 252, 255, 0.72)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(x + cs * 0.18, y + cs * 0.15);
+      ctx.lineTo(x + cs * 0.42, y + cs * 0.36);
+      ctx.lineTo(x + cs * 0.34, y + cs * 0.56);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
