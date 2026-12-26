@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Bejeweled Elemental — Fuego, Agua, Tierra y Viento</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-ambient" aria-hidden="true">
+    <div class="orb orb-fire"></div>
+    <div class="orb orb-water"></div>
+    <div class="orb orb-earth"></div>
+    <div class="orb orb-wind"></div>
+  </div>
+
+  <!-- Main Menu Overlay -->
+  <div id="menu-overlay" class="overlay visible">
+    <div class="menu-card">
+      <div class="logo-emblem">
+        <span class="emblem-gem g-fire" title="Fuego">🔥</span>
+        <span class="emblem-gem g-water" title="Agua">💧</span>
+        <span class="emblem-gem g-earth" title="Tierra">🟫</span>
+        <span class="emblem-gem g-wind" title="Viento">💨</span>
+        <span class="emblem-gem g-leaf" title="Hojas">🍃</span>
+      </div>
+      <h1 class="game-title">BEJEWELED <span>ELEMENTAL</span></h1>
+      <p class="game-subtitle">Domina el Fuego, el Agua, la Tierra, el Viento y las Hojas</p>
+
+      <div class="mode-grid">
+        <button class="mode-btn" data-mode="classic">
+          <div class="mode-icon">💎</div>
+          <div class="mode-info">
+            <span class="mode-name">Clásico</span>
+            <span class="mode-desc">Sube de nivel llenando la barra elemental. Pierdes si no quedan jugadas.</span>
+          </div>
+          <span class="mode-best" id="best-classic">Récord: 0</span>
+        </button>
+
+        <button class="mode-btn" data-mode="lightning">
+          <div class="mode-icon">⚡</div>
+          <div class="mode-info">
+            <span class="mode-name">Relámpago</span>
+            <span class="mode-desc">60 segundos a toda velocidad. Consigue gemas de tiempo (+5s / +10s) y multiplicadores.</span>
+          </div>
+          <span class="mode-best" id="best-lightning">Récord: 0</span>
+        </button>
+
+        <button class="mode-btn" data-mode="zen">
+          <div class="mode-icon">☯️</div>
+          <div class="mode-info">
+            <span class="mode-name">Zen</span>
+            <span class="mode-desc">Sin límite de tiempo ni fin de partida. Relájate creando cascadas infinitas.</span>
+          </div>
+          <span class="mode-best" id="best-zen">Récord: 0</span>
+        </button>
+      </div>
+
+      <div class="legend-strip">
+        <div class="legend-item"><span class="dot dot-flame"></span><b>4 en línea:</b> Gema Explosiva (3×3)</div>
+        <div class="legend-item"><span class="dot dot-star"></span><b>En L o T:</b> Gema Tormenta (Fila + Columna)</div>
+        <div class="legend-item"><span class="dot dot-hyper"></span><b>5 en línea:</b> Prisma Elemental (Borra un elemento)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameover-overlay" class="overlay">
+    <div class="modal-card">
+      <h2 id="gameover-title">¡Fin de la Partida!</h2>
+      <p id="gameover-reason" class="modal-reason">No quedan movimientos posibles</p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">Puntuación</span>
+          <span class="stat-value" id="final-score">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Nivel</span>
+          <span class="stat-value" id="final-level">1</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Mejor Cascada</span>
+          <span class="stat-value" id="final-combo">x1</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Récord</span>
+          <span class="stat-value accent" id="final-best">0</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-retry" class="btn-primary">Jugar de Nuevo</button>
+        <button id="btn-to-menu" class="btn-secondary">Menú Principal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Game Shell -->
+  <main class="game-shell">
+    <!-- Left HUD Panel -->
+    <aside class="hud-panel">
+      <div class="hud-header">
+        <div class="brand-mini">BEJEWELED <span>ELEMENTAL</span></div>
+        <div class="mode-badge" id="hud-mode-badge">Clásico</div>
+      </div>
+
+      <div class="score-card">
+        <div class="score-label">PUNTUACIÓN</div>
+        <div class="score-value" id="hud-score">0</div>
+        <div class="score-sub">
+          <span>Récord: <strong id="hud-best">0</strong></span>
+          <span class="mult-pill" id="hud-mult">x1</span>
+        </div>
+      </div>
+
+      <div class="level-card">
+        <div class="level-row">
+          <span class="level-title">NIVEL <strong id="hud-level">1</strong></span>
+          <span class="level-pct" id="hud-progress-text">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="hud-progress-bar"></div>
+        </div>
+      </div>
+
+      <!-- Lightning Timer (visible only in lightning mode) -->
+      <div class="timer-card hidden" id="timer-card">
+        <div class="level-row">
+          <span class="level-title">TIEMPO</span>
+          <span class="timer-value" id="hud-timer">1:00</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill timer-fill" id="hud-timer-bar"></div>
+        </div>
+      </div>
+
+      <!-- Elemental Counters -->
+      <div class="elements-card">
+        <div class="elements-title">ENERGÍA ELEMENTAL</div>
+        <div class="elements-grid">
+          <div class="el-chip el-fire"><span class="el-swatch"></span><span>Fuego</span><strong id="cnt-fire">0</strong></div>
+          <div class="el-chip el-water"><span class="el-swatch"></span><span>Agua</span><strong id="cnt-water">0</strong></div>
+          <div class="el-chip el-earth"><span class="el-swatch"></span><span>Tierra</span><strong id="cnt-earth">0</strong></div>
+          <div class="el-chip el-wind"><span class="el-swatch"></span><span>Viento</span><strong id="cnt-wind">0</strong></div>
+          <div class="el-chip el-leaf el-wide"><span class="el-swatch"></span><span>Hojas</span><strong id="cnt-leaf">0</strong></div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-hint" class="action-btn" title="Mostrar una jugada (H)">
+          <span>💡</span> Pista
+        </button>
+        <button id="btn-sound" class="action-btn" title="Activar / Silenciar sonido (M)">
+          <span id="sound-icon">🔊</span> Sonido
+        </button>
+        <button id="btn-menu" class="action-btn action-menu" title="Volver al menú">
+          <span>☰</span> Menú
+        </button>
+      </div>
+    </aside>
+
+    <!-- Board Stage -->
+    <section class="board-stage">
+      <div class="board-frame">
+        <canvas id="game-canvas"></canvas>
+        <div id="announcer" class="announcer" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="audio.js"></script>
+  <script src="renderer.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
