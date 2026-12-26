@@ -413,6 +413,7 @@
         const elColor = window.ELEMENTS[targetType].light;
 
         clearSet.add(`${hyperPos.r},${hyperPos.c}`);
+        this.audio.playElementSound(targetType, 4);
         this.showAnnouncer(`¡Furia de ${window.ELEMENTS[targetType].name}!`, elColor);
 
         for (let r = 0; r < GRID_SIZE; r++) {
@@ -584,6 +585,18 @@
       }
 
       this.audio.playMatch(this.state.cascade, maxRunLen);
+
+      // Play the elemental sound(s) matching the elements in this combo
+      const matchedElements = new Set(clusters.map((cl) => cl.type));
+      let soundIndex = 0;
+      for (const elType of matchedElements) {
+        if (soundIndex === 0) {
+          this.audio.playElementSound(elType, this.state.cascade);
+        } else {
+          setTimeout(() => this.audio.playElementSound(elType, this.state.cascade), 75 * soundIndex);
+        }
+        soundIndex++;
+      }
 
       if (this.state.cascade >= 2) {
         const idx = Math.min(this.state.cascade, CALLOUTS.length - 1);
